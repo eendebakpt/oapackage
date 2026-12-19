@@ -68,6 +68,15 @@ class TestDoptimize(unittest.TestCase):
             dverbose=0,
         )
 
+    def test_Doptimize_optimfunc_sequence(self):
+        """The optimization weights can be any sequence, not only a list"""
+        for optimfunc in [(1, 0, 0), np.array([1.0, 0.5, 0])]:
+            scores, dds, sols, n = oapackage.Doptim.Doptimize(
+                self.arrayclass, nrestarts=2, optimfunc=optimfunc, verbose=0, maxtime=9, niter=100, dverbose=0
+            )
+            self.assertEqual(len(scores), len(sols))
+            self.assertEqual(dds.shape[1], 3)
+
     def test_Doptimize_nonzero_strength(self):
         arrayclass = oapackage.arraydata_t(2, 16, 2, 6)
         with self.assertWarns(UserWarning):

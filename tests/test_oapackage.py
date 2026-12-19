@@ -1,6 +1,8 @@
 """Orthogonal Array package test functions"""
 
 import importlib
+import importlib.util
+import inspect
 import os
 import sys
 import tempfile
@@ -363,8 +365,8 @@ class TestOAhelper(unittest.TestCase):
             return "hi"
 
         deprecated_function = oapackage.oahelper.deprecated(func)
-        with self.assertWarns(Warning):
-            _ = deprecated_function()
+        with self.assertWarns(DeprecationWarning):
+            self.assertEqual(deprecated_function(), "hi")
 
     def test_formatC(self):
         c_code = oapackage.oahelper.formatC(self.test_array)
@@ -386,6 +388,39 @@ class TestOAhelper(unittest.TestCase):
         rx = oapackage.oahelper.runExtend(N, k, t=t, l=2, initsols=r, verbose=3)
         self.assertTrue(len(r) == 10)
         self.assertTrue(len(rx) == 63)
+
+    def test_runExtend_nums(self):
+        nums = []
+        oapackage.oahelper.runExtend(8, 4, t=2, l=2, verbose=0, nums=nums)
+        self.assertEqual(len(nums), 2)
+        # the list with the number of arrays is not shared between calls
+        self.assertIsNone(inspect.signature(oapackage.oahelper.runExtend).parameters["nums"].default)
+
+    def test_checkOAfile(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            array_filename = os.path.join(tmpdir, "test.oa")
+            self.assertIsNone(oapackage.oahelper.checkOAfile(array_filename))
+            oapackage.writearrayfile(array_filename, [oapackage.exampleArray(4, 0)])
+            self.assertEqual(oapackage.oahelper.checkOAfile(array_filename), array_filename)
+            # the file is closed, so it can be removed (also on Windows)
+            os.remove(array_filename)
+
+    def test_setWindowRectangle_tilefigs_without_window(self):
+        if importlib.util.find_spec("matplotlib") is None:
+            self.skipTest("matplotlib not available")
+        import matplotlib.pyplot as plt
+
+        fig = plt.figure(100)
+        # backends without a window (e.g. agg) are silently ignored
+        oapackage.oahelper.setWindowRectangle(10, 20, 300, 200)
+        oapackage.oahelper.setWindowRectangle([10, 20, 300, 200])
+        oapackage.oahelper.tilefigs([100, 101], [2, 2], ww=[0, 0, 800, 600], raisewindows=True)
+
+        window = mock.Mock(spec=["setGeometry"])
+        manager = mock.Mock(window=window)
+        self.assertTrue(oapackage.oahelper._set_window_geometry(manager, 1.0, 2.0, 30.5, 40))
+        window.setGeometry.assert_called_once_with(1, 2, 30, 40)
+        plt.close(fig)
 
     def test_joinArrayLists(self):
         l1 = [oapackage.exampleArray(2, 0)]
@@ -438,6 +473,13 @@ class TestOAhelper(unittest.TestCase):
         pareto = oalib.ParetoMultiLongLong()
         pareto_element = oapackage.oahelper.create_pareto_element([[1, 2], [3, 4]], pareto)
         self.assertEqual(pareto_element.size(), 2)
+
+    def test_create_pareto_element_tuples(self):
+        pareto = oalib.ParetoMultiLongLong()
+        pareto_element = oapackage.oahelper.create_pareto_element([(1, 2), (3, 4)], pareto)
+        self.assertEqual(pareto_element.size(), 2)
+        with self.assertRaisesRegex(Exception, "cannot handle input of type <class 'int'>"):
+            oapackage.oahelper.create_pareto_element(1)
 
     def test_create_pareto_element_invalid_type(self):
         with self.assertRaises(Exception):

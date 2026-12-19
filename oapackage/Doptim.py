@@ -10,7 +10,7 @@ import logging
 import os
 import time
 import warnings
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from typing import Any
 
 import numpy as np
@@ -118,7 +118,7 @@ def generateDscatter(
 
         ncolors = max(ncolors, 4)
         mycmap = brewer2mpl.get_map("Set1", "qualitative", ncolors).mpl_colors
-    except BaseException:
+    except Exception:
         mycmap = [matplotlib.cm.jet(ii) for ii in np.linspace(0, 1, ncolors)]
 
     nonparetoidx = np.setdiff1d(range(nn), paretoidx)
@@ -368,7 +368,7 @@ def optimDeffPython(
     niter: int = 10000,
     nabort: int = 2500,
     verbose: int = 1,
-    alpha: Callable | list[float] = [1, 0, 0],
+    alpha: Callable | Sequence[float] = (1, 0, 0),
     method: int = 0,
 ) -> tuple[FloatArray, Any]:
     """Optimize array using specified optimization method
@@ -376,7 +376,12 @@ def optimDeffPython(
     Args:
         A0 (array_link): design to optimize
         arrayclass (object): contains class of designs to optimize
-        alpha (list): specifies the optimization function
+        niter: maximum number of iterations
+        nabort: abort if no improvement has been found after this number of iterations
+        verbose: verbosity level
+        alpha (list or callable): specifies the optimization function. Either the weights for the D, Ds and D1
+            efficiency, or a function that calculates a score from a design
+        method: method used for updating elements, e.g. oalib.DOPTIM_SWAP
 
     Returns:
         Tuple with efficiencies and optimized design
@@ -520,7 +525,6 @@ def selectDn(scores, dds, sols, nout=1, sortfull=True):
 
     if sortfull:
         full_sorting_data = [dds[:, ii] for ii in list(range(dds.shape[1]))[::-1]] + [np.array(scores).flatten()]
-        idx = np.lexsort(full_sorting_data)[::-1]
         idx = np.lexsort(np.array(full_sorting_data))[::-1]
     else:
         idx = np.argsort(-scores.flatten())
@@ -539,7 +543,7 @@ def selectDn(scores, dds, sols, nout=1, sortfull=True):
 def Doptimize(
     arrayclass,
     nrestarts=10,
-    optimfunc=[1, 0, 0],
+    optimfunc=(1, 0, 0),
     verbose=1,
     maxtime=180,
     selectpareto=True,
@@ -560,8 +564,9 @@ def Doptimize(
     Args:
       arrayclass (object): Specifies the type of design to optimize
       nrestarts (int): Number of restarts of the algorithm
-      optimfunc (list with 3 floats): Gives the optimization weights :math:`\\alpha` of the target
-                                  function :math:`\\alpha[0] D+\\alpha[1] D_s+\\alpha[2] D_1`
+      optimfunc (sequence with 3 floats or callable): Gives the optimization weights :math:`\\alpha` of the target
+                                  function :math:`\\alpha[0] D+\\alpha[1] D_s+\\alpha[2] D_1`.
+                                  Alternatively a function that calculates a score from a design
       verbose (int): Verbosity level. A higher numer gives more output
       maxtime (float): Maximum running time of the algorithm. If this time is exceeded the algorithm is aborted.
       selectpareto (bool): default is True. If True then only the Pareto optimal designs are returned
@@ -604,7 +609,8 @@ def Doptimize(
     if optimfunc is None:
         optimfunc = [1, 2, 0]
 
-    if isinstance(optimfunc, list):
+    if not callable(optimfunc):
+        optimfunc = [float(weight) for weight in optimfunc]
         rr = oalib.Doptimize(
             arrayclass,
             nrestarts,
@@ -625,7 +631,6 @@ def Doptimize(
         if verbose >= 3:
             print(f"Doptimize: max score {np.max(scores):.3f}, max D: {np.max([A.Defficiency() for A in sols]):.6f}")
     else:
-        # assume optimfunc is a function
         scores = np.zeros((0, 1))
         dds = np.zeros((0, 3))
         sols = []
@@ -635,19 +640,14 @@ def Doptimize(
         for ii in range(nrestarts_requested):
             if verbose:
                 oahelper.tprint(
-                    "Doptim: iteration %d/%d (time %.1f/%.1f)" % (ii, nrestarts, time.perf_counter() - t0, maxtime),
+                    "Doptim: iteration %d/%d (time %.1f/%.1f)"
+                    % (ii, nrestarts_requested, time.perf_counter() - t0, maxtime),
                     dt=4,
                 )
             al = arrayclass.randomarray(1)
 
-            if isinstance(optimfunc, list):
-                alpha = optimfunc
-                Ax = oalib.optimDeff(al, arrayclass, alpha, verbose >= 2, method, niter, nabort)
-                dd = Ax.Defficiencies()
-                score = oalib.scoreD(dd, optimfunc)
-            else:
-                score, Ax = optimDeffPython(al, verbose=0, niter=niter, alpha=optimfunc, method=method, nabort=nabort)
-                dd = Ax.Defficiencies()
+            score, Ax = optimDeffPython(al, verbose=0, niter=niter, alpha=optimfunc, method=method, nabort=nabort)
+            dd = Ax.Defficiencies()
 
             if time.perf_counter() - t0 > maxtime:
                 if verbose:

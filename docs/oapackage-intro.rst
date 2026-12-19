@@ -56,7 +56,7 @@ the documentation `README.Matlab.md <https://github.com/eendebakpt/oapackage/REA
 License 
 -------
 
-The code is available under a BSD style license; see the file `LICENSE <https://github.com/eendebakpt/oapackage/blob/master/LICENSE>`_
+The code is available under a BSD style license; see the file `LICENSE <https://github.com/eendebakpt/oapackage/blob/main/LICENSE>`_
 for details. If you use this code or any of the results, please cite
 this program as follows:
 
@@ -73,7 +73,7 @@ Roberto Vazquez and Pieter Thijs Eendebak.
 Installation
 ------------
 
-The packge is continously tested on Linux and Windows. The Python interface is available from the `Python Package
+The package is continuously tested on Linux and Windows. The Python interface is available from the `Python Package
 Index <https://pypi.python.org/pypi/OApackage/>`_. The package can be
 installed from the command line using pip:
 
@@ -96,21 +96,20 @@ type the following:
 This creates the command line utilities and a C++ library.
 
 
-To compile the Python interface use
+To compile and install the Python interface from the source code use
 
 .. code-block:: console
 
-  $ python setup.py build 
-  $ python setup.py install --user
+  $ pip install .
 
-The Python interface requires Numpy :cite:`NumPy2012`,
-Matplotlib :cite:`Matplotlib` and Swig. The code has been
-tested with Python 3.6, 3.7 and 3.8.
+The Python interface requires Numpy :cite:`NumPy2012` and
+Matplotlib :cite:`Matplotlib`. To compile the interface a C++ compiler, CMake and Swig are needed.
+The package requires Python 3.13 or later.
 
 The R interface to the optimal design functionality of the package is available from
 `CRAN <http://cran.r-project.org/web/packages/oapackage/index.html>`_.
 For the Matlab and Octave interface to the optimal design functionality see the 
-file `README.Matlab.md <https://github.com/eendebakpt/oapackage/blob/master/README.Matlab.md>`_.
+file `README.Matlab.md <https://github.com/eendebakpt/oapackage/blob/main/README.Matlab.md>`_.
 
 Related sites of orthogonal arrays
 ----------------------------------
