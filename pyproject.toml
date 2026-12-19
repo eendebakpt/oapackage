@@ -36,12 +36,14 @@ test = [
 doc = [
     "sphinx",
     "sphinxcontrib-bibtex",
-    "sphinxcontrib-napoleon",
+    "nbsphinx",
+    "ipython",
     "breathe",
+    "sphinx_rtd_theme",
 ]
 
 [project.urls]
-Homepage = "http://www.pietereendebak.nl/oapackage/index.html"
+Homepage = "https://www.pietereendebak.nl/oapackage/index.html"
 Repository = "https://github.com/eendebakpt/oapackage"
 
 [tool.scikit-build]

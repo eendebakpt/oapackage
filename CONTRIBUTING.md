@@ -3,8 +3,8 @@
 ### Code style
 
 * Try to follow the [PEP 8](https://www.python.org/dev/peps/pep-0008/) style guide. A useful tool for automated formatting and linting is [ruff](https://docs.astral.sh/ruff/). We do allow lines upto 120 characters.
-* Document functions using the [Google docstring](https://sphinxcontrib-napoleon.readthedocs.io/en/latest/example_google.html) convention
-* Add unit tests using the [unittest](https://docs.python.org/3/library/unittest.html) framework
+* Document functions using the [Google docstring](https://www.sphinx-doc.org/en/master/usage/extensions/example_google.html) convention
+* Add unit tests to the `tests` directory. The tests are run with [pytest](https://docs.pytest.org/)
 
 ### Submitting code
 
